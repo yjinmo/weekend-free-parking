@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>주말 무료주차 지도</title>
+<meta name="claude:search" content="현대카드 주말 무료주차 제휴 주차장 39곳을 지역별로 찾아보는 지도 웹앱입니다. 네이버 지도 위에 위치를 표시하고, 주차장별 운영시간·주소·전화와 유의사항을 보여 줍니다. 각 주차장 링크 공유와 네이버지도 앱에서 열기를 지원합니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#15171a,#eef0f2);--mut:light-dark(#5b6168,#a3a9b0);--line:light-dark(#e3e5e8,#2a2e33);--soft:light-dark(#f3f4f6,#1b1e22);--head:#15171a;--acc:#ffd23f;--nv:#03c75a;--warn:light-dark(#9a5b00,#ffbf5e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+a{color:inherit}
+button,input{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+header{background:var(--head);color:#fff;padding:14px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header .mark{width:40px;height:40px;border-radius:9px;background:var(--acc);color:#15171a;display:grid;place-items:center;font-weight:700;font-size:24px;flex:none}
+header h1{margin:0;font-size:22px;line-height:1.1}
+header p{margin:2px 0 0;font-size:13px;color:#c8ccd1}
+header .today{margin-left:auto;font-size:13px;padding:6px 10px;border-radius:99px;background:#2a2e33}
+header .today.on{background:var(--acc);color:#15171a;font-weight:600}
+header .gear{background:#2a2e33;color:#fff;border:0;border-radius:8px;min-height:40px;padding:0 12px;font-size:14px}
+main{flex:1;display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);min-height:0}
+#side{display:flex;flex-direction:column;border-right:1px solid var(--line);min-height:0}
+.tools{padding:12px 14px;border-bottom:1px solid var(--line);display:grid;gap:10px}
+#q{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);min-height:44px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.chips button{flex:none;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:6px 12px;font-size:14px;min-height:36px}
+.chips button[aria-pressed=true]{background:var(--head);color:#fff;border-color:var(--head)}
+:root[data-theme=dark] .chips button[aria-pressed=true]{background:var(--acc);color:#15171a}
+.count{font-size:13px;color:var(--mut)}
+#list{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1}
+#list li button{all:unset;box-sizing:border-box;display:block;width:100%;padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+#list li button:hover{background:var(--soft)}
+#list li button:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+#list li.sel button{background:var(--soft);box-shadow:inset 4px 0 0 var(--acc)}
+.nm{font-weight:600}
+.meta{font-size:13px;color:var(--mut)}
+.tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.tag{font-size:12px;padding:1px 7px;border-radius:5px;background:var(--soft);border:1px solid var(--line)}
+.tag.w{color:var(--warn)}
+.tag.rt{color:var(--mut)}
+#mapwrap{position:relative;min-height:0}
+#map{position:absolute;inset:0}
+#nomap{position:absolute;inset:0;display:none;place-items:center;padding:24px;background:var(--soft);text-align:center}
+#nomap.on{display:grid}
+#nomap div{max-width:440px}
+#nomap h2{font-size:20px;margin:0 0 8px}
+#nomap p{margin:0 0 12px;color:var(--mut);font-size:15px}
+#card{position:absolute;left:16px;right:16px;bottom:16px;max-width:460px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:16px;display:none;z-index:5;max-height:calc(100% - 32px);overflow-y:auto}
+#card.on{display:block}
+#card h2{margin:0;font-size:22px;line-height:1.2;padding-right:40px}
+#card .x{position:absolute;top:8px;right:8px;width:40px;height:40px;border:0;border-radius:8px;background:var(--soft);color:var(--ink);font-size:20px}
+#card dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:12px 0;font-size:15px}
+#card dt{color:var(--mut)}
+#card dd{margin:0}
+.cong{border-radius:10px;padding:10px 12px;background:var(--soft);font-size:14px;margin-bottom:12px}
+.cong b{display:block;font-size:15px}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.acts a,.acts button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-decoration:none;font-size:15px;font-weight:600;padding:0 10px;text-align:center}
+.acts .nv{background:var(--nv);border-color:var(--nv);color:#fff}
+.acts .full{grid-column:1/-1}
+.small{font-size:13px;color:var(--mut);margin:10px 0 0}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#15171a;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+#toast.on{opacity:1}
+details.info{border-top:1px solid var(--line);padding:10px 14px;font-size:14px}
+details.info summary{cursor:pointer;font-weight:600;min-height:32px}
+details.info ul{padding-left:18px;margin:6px 0}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);max-width:min(520px,calc(100% - 32px));padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h2{margin:0 0 8px;font-size:20px}
+dialog input{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);min-height:44px;margin:6px 0 12px}
+dialog .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+dialog .row button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600}
+dialog .row .pri{background:var(--head);color:#fff;border-color:var(--head)}
+.mk{background:#15171a;color:var(--acc);font:700 14px/1 "IBM Plex Sans KR",sans-serif;width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.mk span{transform:rotate(45deg)}
+.mk.sel{background:var(--acc);color:#15171a;width:38px;height:38px;font-size:17px}
+@media(max-width:760px){
+ main{grid-template-columns:minmax(0,1fr);grid-template-rows:46vh minmax(0,1fr)}
+ #mapwrap{order:-1}
+ #side{border-right:0;border-top:1px solid var(--line)}
+ #card{left:8px;right:8px;bottom:8px;max-width:none}
+ header h1{font-size:19px}
+ header .today{margin-left:0}
+}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="mark" aria-hidden="true">P</div>
+  <div>
+    <h1>주말 무료주차 지도</h1>
+    <p>현대카드 주말·공휴일 무료주차 제휴 주차장 (비공식 지도)</p>
+  </div>
+  <span class="today" id="today"></span>
+  <button class="gear" id="gear" type="button">지도 설정</button>
+</header>
+
+<main>
+  <section id="side" aria-label="주차장 목록">
+    <div class="tools">
+      <input id="q" type="search" placeholder="주차장 이름, 동네, 주소 검색" aria-label="검색">
+      <div class="chips" id="chips" role="group" aria-label="지역"></div>
+      <div class="count" id="count"></div>
+    </div>
+    <ul id="list"></ul>
+    <details class="info">
+      <summary>이용 조건과 출처</summary>
+      <ul>
+        <li>주말·공휴일, 본인과 가족카드 합산 하루 1회 무료입니다. 대상 카드는 카드마다 다르니 현대카드 앱에서 확인하세요.</li>
+        <li>주차장 운영시간 안에 입차·출차해야 하고, 입차 당일 자정이 지나 출차하면 적용되지 않습니다.</li>
+        <li>실물카드 결제(삼성페이·LG페이는 결제 완료까지 태그 시 가능)만 됩니다. 카카오T 자동결제, 애플페이 등은 제외됩니다.</li>
+        <li>‘유인정산기’ 주차장은 출차 시 직원에게 대상 카드를 보여 주세요. ‘리프트형’은 대형·고급 차량이 못 들어갈 수 있습니다.</li>
+        <li>공사·행사 등으로 서비스가 중단될 수 있습니다.</li>
+      </ul>
+      <p class="small">출처: <a href="https://www.hyundaicard.com/cpc/cr/CPCCR0201_02.html">현대카드 ‘주말 무료 주차 대상 주차장 안내’</a> (준법감시 심의필 261120-041, 2026.11.20~2027.11.19). 목록 확인일 2026-12-13. 변동될 수 있으니 방문 전 전화로 확인하세요.</p>
+      <p class="small">혼잡도: 이 주차장들의 실시간 주차가능대수는 공개 데이터로 제공되지 않습니다. 한강공원 주차장 공개 데이터는 일·월·연 단위 이용 통계뿐이고, 서울시 실시간 데이터는 시·구 공영주차장만 다룹니다. 그래서 이 앱은 추정치를 만들지 않고 ‘정보 없음’으로 표시합니다.</p>
+    </details>
+  </section>
+
+  <section id="mapwrap" aria-label="지도">
+    <div id="map"></div>
+    <div id="nomap"><div>
+      <h2 id="nmT">네이버 지도를 불러오지 못했어요</h2>
+      <p id="nmP">네이버 클라우드 플랫폼 Maps의 Client ID가 필요합니다. 목록에서 주차장을 고르면 네이버지도 앱이나 웹으로 바로 열 수 있어요.</p>
+      <div class="acts"><button type="button" class="full" id="nmSet">Client ID 입력</button></div>
+    </div></div>
+    <article id="card" aria-live="polite"></article>
+  </section>
+</main>
+
+<dialog id="dlg">
+  <form method="dialog" id="dlgf">
+    <h2>네이버 지도 설정</h2>
+    <p class="small">네이버 클라우드 플랫폼 콘솔 › Application Services › Maps에서 Application을 만들고 Dynamic Map과 Geocoding을 켠 뒤, 이 페이지 주소를 Web 서비스 URL에 등록하세요. 발급된 Client ID를 아래에 넣으면 이 브라우저에 저장됩니다.</p>
+    <label for="cid">Client ID (ncpKeyId)</label>
+    <input id="cid" autocomplete="off" spellcheck="false">
+    <div class="row">
+      <button type="button" id="dlgClr">지우기</button>
+      <button type="button" id="dlgNo">취소</button>
+      <button type="submit" class="pri">저장하고 지도 열기</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" role="status"></div>
+
+<script>
+{
+/* ===== 설정 =====
+ * NAVER_CLIENT_ID: 네이버 클라우드 플랫폼 Maps Client ID(ncpKeyId). 비워 두면 화면의 '지도 설정'에서 입력한 값을 씁니다.
+ * CONGESTION_URL: 실시간 주차가능대수를 돌려주는 자체 프록시 주소(선택). 응답 형식:
+ *   { "lotId": { "available": 12, "total": 80, "updatedAt": "2026-12-13T10:00:00+09:00" }, ... }
+ *   비워 두면 모든 주차장을 '실시간 정보 없음'으로 표시합니다.
+ * APP_NAME: 네이버지도 URL Scheme의 appname 값(사이트 도메인 권장).
+ */
+const CONFIG = { NAVER_CLIENT_ID: '16u8yjppcd', CONGESTION_URL: '', APP_NAME: 'yjinmo.github.io' };
+
+/* 출처: https://www.hyundaicard.com/cpc/cr/CPCCR0201_02.html (확인일 2026-12-13) */
+const LOTS = [
+ ['nonhyeon-tower','서울','강남구','논현주차타워','7~23시','서울특별시 강남구 학동로47길 5','논현동 117-7','1688-1054',['유인정산기']],
+ ['daechi-tower','서울','강남구','대치타워','8~21시','서울특별시 강남구 테헤란로 424','대치동 891','1811-8787',[]],
+ ['kamco-yangjae','서울','강남구','캠코양재타워','1~24시','서울특별시 강남구 강남대로 262','도곡동 949-3','02-3276-3917',['유인정산기']],
+ ['hyundai-intellex','서울','강남구','현대인텔렉스빌딩','1~24시','서울특별시 강남구 언주로 620','논현동 261','1688-1054',['유인정산기','리프트형']],
+ ['leaders-magok','서울','강서구','리더스애비뉴 마곡','1~24시','서울특별시 강서구 마곡중앙8로5길 5','마곡동 791-7','1522-0741',[]],
+ ['hongik-br-elitel','서울','마포구','홍익대 BR엘리텔','1~24시','서울특별시 마포구 독막로19길 15','상수동 141-1','1522-0741',[]],
+ ['yes-apm','서울','서대문구','예스에이피엠','1~24시','서울특별시 서대문구 이화여대1길 10','대현동 145','1688-1054',[]],
+ ['boutique-monaco','서울','서초구','부띠끄모나코','1~24시','서울특별시 서초구 서초대로 397','서초동 1316-5','1688-1054',[]],
+ ['hannam-bldg','서울','용산구','한남빌딩','10~18시','서울특별시 용산구 이태원로 211','한남동 737-37','02-790-6468',['유인정산기','리프트형']],
+ ['gs-grand-seoul','서울','종로구','GS그랑서울','1~24시','서울특별시 종로구 종로 33','청진동 70','02-2158-7993',[]],
+ ['officia','서울','종로구','오피시아','7~23시','서울특별시 종로구 새문안로 92','신문로1가 163','02-3276-3884',['유인정산기']],
+ ['twin-tree-tower','서울','종로구','트윈트리타워','9~24시','서울특별시 종로구 율곡로 6','중학동 14','1899-7275',[]],
+ ['voco-myeongdong','서울','중구','VOCO 서울명동','1~24시','서울특별시 중구 퇴계로 52','회현동1가 194-15','1522-0741',[]],
+ ['seoul-square','서울','중구','서울스퀘어','1~24시','서울특별시 중구 한강대로 416','남대문로5가 541','02-6456-0116',['유인정산기']],
+ ['seongdong-tech-hs','서울','중구','성동공고','6~23시','서울특별시 중구 다산로 290','흥인동 1-1','070-8151-1111',['유인정산기']],
+ ['hangang-gangseo','서울','한강공원','강서 한강공원','9~24시','서울특별시 강서구 양천로27길 279-23','방화동 47','02-2068-9617',[]],
+ ['hangang-gwangnaru','서울','한강공원','광나루 한강공원','9~24시','서울특별시 강동구 선사로 83-66','암사동 637-6','02-3431-3774',[]],
+ ['hangang-nanji','서울','한강공원','난지 한강공원','9~24시','서울특별시 마포구 한강난지로 162','상암동 487-116','02-525-7904',[]],
+ ['hangang-ttukseom','서울','한강공원','뚝섬 한강공원','9~24시','서울특별시 광진구 강변북로 139','자양동 704-1','02-455-7279',[]],
+ ['hangang-mangwon','서울','한강공원','망원 한강공원','9~24시','서울특별시 마포구 마포나루길 467','망원동 205-1','02-908-9227',[]],
+ ['hangang-banpo','서울','한강공원','반포 한강공원','9~24시','서울특별시 서초구 신반포로11길 40','반포동 115-5','1688-1054',[]],
+ ['seoul-forest','서울','한강공원','서울숲공원','1~24시','서울특별시 성동구 성수동1가 643','','02-6276-0214',[]],
+ ['hangang-yanghwa','서울','한강공원','양화 한강공원','9~24시','서울특별시 영등포구 노들로 221','당산동 98-1','02-2068-9617',[]],
+ ['hangang-yeouido','서울','한강공원','여의도 한강공원','9~24시','서울특별시 영등포구 여의도동 86-5','','02-747-5645',[]],
+ ['hangang-ichon','서울','한강공원','이촌 한강공원','9~24시','서울특별시 용산구 이촌로72길 62','이촌동 302-17','02-3478-1533',[]],
+ ['hangang-jamsil','서울','한강공원','잠실 한강공원','9~24시','서울특별시 송파구 한가람로 65','잠실동 1-1','02-3431-3774',[]],
+ ['hangang-jamwon','서울','한강공원','잠원 한강공원','9~24시','서울특별시 서초구 잠원로 221-124','잠원동 121-8','02-3478-1533',[]],
+ ['songdo-central-park','인천','연수구','송도 센트럴파크','8~22시','인천광역시 연수구 테크노파크로 164','송도동 24-5','032-851-0477',['유인정산기']],
+ ['woorideul-park','대전','중구','우리들공원','1~24시','대전광역시 중구 중앙로138번길 30','대흥동 215','1522-0741',[]],
+ ['cinecity-hanil','대구','중구','씨네시티 한일','8~24시','대구광역시 중구 동성로2가 88-22','','053-600-2044',['유인정산기']],
+ ['sinheung','광주','동구','신흥주차장','8~22시','광주광역시 동구 충장로46번길 14','충장로5가 68-1','0507-1470-7900',['유인정산기']],
+ ['nc-haeundae','부산','해운대구','NC백화점 해운대점','1~24시','부산광역시 해운대구 해운대로 813','','1522-0741',[]],
+ ['royal-palace-seomyeon','부산','부산진구','로얄팰리스 서면1차','1~24시','부산광역시 부산진구 신천대로65번길 9','범천동 864-1','1522-0741',[]],
+ ['lotte-world-busan','부산','기장군','롯데월드 어드벤처 부산','1~24시','부산광역시 기장군 기장읍 동부산관광로 42','','1522-0741',[]],
+ ['kmpark-choryang','부산','동구','케이엠파크 초량동 주차장','1~24시','부산광역시 동구 초량동 285-2','','080-330-3600',[]],
+ ['hwangje','부산','부산진구','황제주차장','9~21시','부산광역시 부산진구 부전로 34','','051-816-1486',['유인정산기']],
+ ['ulsan-station-b','울산','울주군','KTX 울산역 (B구역)','1~24시','울산광역시 울주군 삼남읍 울산역로 177','신화리 88','070-4203-7756',['유인정산기']],
+ ['nh-ulsan-seongnam','울산','중구','NH농협은행 울산성남동지점','1~24시','울산광역시 중구 새즈믄해거리 28','성남동 62-3','1522-0741',[]],
+ ['geuma-dream-square','울산','울주군','금아드림스퀘어','1~24시','울산광역시 울주군 삼남읍 도호길 31','신화리 1603-4','1522-0741',[]]
+].map(([id,region,district,name,hours,addr,jibun,tel,tags])=>({id,region,district,name,hours,addr,jibun,tel,tags}));
+
+const REGIONS = ['전체','서울','한강공원','부산','울산','인천','대전','대구','광주'];
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+
+let region = store.get('wfp.region') || '전체';
+let query = '';
+let selId = null;
+let map = null, markers = {}, coords = store.get('wfp.coords.v1') || {};
+let congestion = null;
+
+/* ---- 오늘 표시 ---- */
+const d = new Date(), wd = d.getDay();
+const todayEl = $('#today');
+todayEl.textContent = (wd === 0 || wd === 6) ? '오늘은 주말, 무료주차 가능일' : `오늘은 평일 · 주말·공휴일에만 적용`;
+if (wd === 0 || wd === 6) todayEl.classList.add('on');
+
+/* ---- 링크 만들기 ---- */
+const shareUrl = lot => location.href.split('#')[0] + '#lot-' + lot.id;
+const webUrl = lot => 'https://map.naver.com/p/search/' + encodeURIComponent(lot.addr);
+function appUrl(lot){
+  const c = coords[lot.id], app = encodeURIComponent(CONFIG.APP_NAME);
+  return c
+    ? `nmap://place?lat=${c[0]}&lng=${c[1]}&name=${encodeURIComponent(lot.name)}&appname=${app}`
+    : `nmap://search?query=${encodeURIComponent(lot.addr)}&appname=${app}`;
+}
+function routeUrl(lot){
+  const c = coords[lot.id]; if (!c) return null;
+  return `nmap://route/car?dlat=${c[0]}&dlng=${c[1]}&dname=${encodeURIComponent(lot.name)}&appname=${encodeURIComponent(CONFIG.APP_NAME)}`;
+}
+const isAndroid = /Android/i.test(navigator.userAgent);
+const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+function openApp(url, fallback){
+  if (!isMobile) { location.href = fallback; return; }
+  if (isAndroid) {
+    const [scheme, rest] = url.split('://');
+    location.href = `intent://${rest}#Intent;scheme=${scheme};action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.nhn.android.nmap;S.browser_fallback_url=${encodeURIComponent(fallback)};end`;
+    return;
+  }
+  const t = Date.now();
+  const timer = setTimeout(() => { if (!document.hidden && Date.now() - t < 2500) location.href = fallback; }, 1500);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(timer); }, { once: true });
+  location.href = url;
+}
+
+/* ---- 토스트 ---- */
+let tt;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
+
+async function copy(text){
+  try { await navigator.clipboard.writeText(text); toast('링크를 복사했어요'); }
+  catch {
+    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch {}
+    ta.remove(); toast(ok ? '링크를 복사했어요' : '복사하지 못했어요. 주소창의 링크를 복사해 주세요');
+  }
+}
+async function share(lot){
+  const data = { title: `${lot.name} · 주말 무료주차`, text: `${lot.name} (${lot.hours})\n${lot.addr}\n네이버지도: ${webUrl(lot)}`, url: shareUrl(lot) };
+  if (navigator.share) {
+    try { await navigator.share(data); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  copy(`${data.text}\n${data.url}`);
+}
+
+/* ---- 혼잡도 ---- */
+function congHtml(lot){
+  const c = congestion && congestion[lot.id];
+  if (!c || typeof c.available !== 'number') {
+    return `<div class="cong"><b>혼잡도: 실시간 정보 없음</b>이 주차장의 주차가능대수는 공개 데이터로 제공되지 않아요. 방문 전 ${esc(lot.tel)}로 문의하세요.</div>`;
+  }
+  const total = Number(c.total) || 0, avail = c.available;
+  const ratio = total ? avail / total : null;
+  const level = ratio === null ? '' : ratio > .3 ? '여유' : ratio > .1 ? '보통' : '혼잡';
+  const when = c.updatedAt ? new Date(c.updatedAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) : '';
+  return `<div class="cong"><b>혼잡도: ${esc(level || '실시간')} · 빈자리 ${esc(avail)}${total ? ' / ' + esc(total) : ''}면</b>${when ? esc(when) + ' 기준 · ' : ''}실시간 데이터</div>`;
+}
+async function loadCongestion(){
+  if (!CONFIG.CONGESTION_URL) return;
+  try {
+    const r = await fetch(CONFIG.CONGESTION_URL, { cache: 'no-store' });
+    if (r.ok) { congestion = await r.json(); render(); if (selId) showCard(selId, false); }
+  } catch {}
+}
+
+/* ---- 목록 ---- */
+function filtered(){
+  const q = query.trim().toLowerCase();
+  return LOTS.filter(l => {
+    if (region === '한강공원' && l.district !== '한강공원') return false;
+    if (region !== '전체' && region !== '한강공원' && l.region !== region) return false;
+    if (!q) return true;
+    return [l.name, l.district, l.addr, l.jibun, l.region, ...l.tags].join(' ').toLowerCase().includes(q);
+  });
+}
+function renderChips(){
+  $('#chips').innerHTML = REGIONS.map(r => {
+    const n = r === '전체' ? LOTS.length : r === '한강공원' ? LOTS.filter(l => l.district === r).length : LOTS.filter(l => l.region === r).length;
+    return `<button type="button" data-r="${esc(r)}" aria-pressed="${r === region}">${esc(r)} ${n}</button>`;
+  }).join('');
+}
+function render(){
+  const rows = filtered();
+  $('#count').textContent = `${rows.length}곳 · 현대카드 공식 목록 기준`;
+  $('#list').innerHTML = rows.map(l => `
+    <li class="${l.id === selId ? 'sel' : ''}"><button type="button" data-id="${esc(l.id)}">
+      <div class="nm">${esc(l.name)}</div>
+      <div class="meta">${esc(l.region)} ${esc(l.district === '한강공원' ? '' : l.district)} · ${esc(l.hours)} · ${esc(l.addr.replace(/^\S+\s/, ''))}</div>
+      <div class="tags">${l.tags.map(t => `<span class="tag w">${esc(t)}</span>`).join('')}<span class="tag rt">${congestion && congestion[l.id] ? '실시간 있음' : '혼잡도 정보 없음'}</span></div>
+    </button></li>`).join('') || '<li class="meta" style="padding:14px">검색 결과가 없어요.</li>';
+  for (const id in markers) markers[id].setVisible(rows.some(r => r.id === id));
+}
+
+/* ---- 상세 카드 ---- */
+function showCard(id, pan = true){
+  const lot = LOTS.find(l => l.id === id); if (!lot) return;
+  selId = id;
+  const r = routeUrl(lot);
+  $('#card').innerHTML = `
+    <button class="x" type="button" data-act="close" aria-label="닫기">×</button>
+    <h2>${esc(lot.name)}</h2>
+    <dl>
+      <dt>지역</dt><dd>${esc(lot.region)} ${esc(lot.district)}</dd>
+      <dt>운영</dt><dd>${esc(lot.hours)} (주말·공휴일 무료, 하루 1회)</dd>
+      <dt>주소</dt><dd>${esc(lot.addr)}${lot.jibun ? ` <span class="meta">(${esc(lot.jibun)})</span>` : ''}</dd>
+      <dt>전화</dt><dd><a href="tel:${esc(lot.tel.replace(/[^0-9]/g, ''))}">${esc(lot.tel)}</a></dd>
+      ${lot.tags.length ? `<dt>유의</dt><dd>${lot.tags.map(t => esc(t === '유인정산기' ? '유인정산기: 출차 시 직원에게 카드 제시' : '리프트형: 대형·고급 차량 입차 제한 가능')).join('<br>')}</dd>` : ''}
+    </dl>
+    ${congHtml(lot)}
+    <div class="acts">
+      <button type="button" class="nv" data-act="app">네이버지도 앱에서 열기</button>
+      <a href="${esc(webUrl(lot))}" target="_blank" rel="noopener">웹 지도에서 보기</a>
+      ${r ? `<button type="button" class="full" data-act="route">네이버지도로 길찾기</button>` : ''}
+      <button type="button" data-act="share">공유하기</button>
+      <button type="button" data-act="copy">링크 복사</button>
+    </div>
+    <p class="small">앱이 없으면 네이버 지도 웹으로 이동해요.</p>`;
+  $('#card').classList.add('on');
+  if (location.hash !== '#lot-' + id) history.replaceState(null, '', '#lot-' + id);
+  document.querySelectorAll('#list li').forEach(li => li.classList.toggle('sel', li.querySelector('button')?.dataset.id === id));
+  highlight();
+  if (map && pan && coords[id]) { map.panTo(new naver.maps.LatLng(...coords[id])); if (map.getZoom() < 15) map.setZoom(15); }
+  else if (map && pan) geocodeOne(lot).then(ok => ok && showCard(id));
+}
+function closeCard(){
+  selId = null; $('#card').classList.remove('on');
+  history.replaceState(null, '', location.href.split('#')[0]);
+  document.querySelectorAll('#list li.sel').forEach(li => li.classList.remove('sel'));
+  highlight();
+}
+
+/* ---- 네이버 지도 ---- */
+const clientId = () => CONFIG.NAVER_CLIENT_ID || store.get('wfp.clientId') || '';
+function noMap(title, text){
+  $('#nmT').textContent = title; $('#nmP').textContent = text; $('#nomap').classList.add('on');
+}
+function loadMap(){
+  const id = clientId();
+  if (!id) { noMap('네이버 지도 Client ID를 넣어 주세요', '네이버 클라우드 플랫폼 Maps의 Client ID가 있어야 지도가 표시돼요. 목록에서 주차장을 고르면 지도 없이도 네이버지도 앱이나 웹으로 열 수 있어요.'); return; }
+  window.navermap_authFailure = () => noMap('네이버 지도 인증에 실패했어요', 'Client ID가 맞는지, 그리고 지금 이 페이지 주소가 네이버 클라우드 콘솔의 Web 서비스 URL에 등록되어 있는지 확인해 주세요.');
+  window.__wfpInit = initMap;
+  const s = document.createElement('script');
+  s.src = `https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=${encodeURIComponent(id)}&submodules=geocoder&callback=__wfpInit`;
+  s.onerror = () => noMap('네이버 지도 스크립트를 불러오지 못했어요', '이 페이지를 연 곳에서 외부 지도 스크립트가 막혀 있어요. 직접 호스팅한 주소에서 열면 지도가 표시돼요. 그 전에도 목록에서 앱·웹 지도로 열 수 있어요.');
+  document.head.appendChild(s);
+  setTimeout(() => { if (!map && !$('#nomap').classList.contains('on')) noMap('네이버 지도를 불러오지 못했어요', '네트워크나 보안 설정 때문에 지도 스크립트가 실행되지 않았어요. 직접 호스팅한 주소에서 열어 주세요.'); }, 10000);
+}
+function markerIcon(sel){ return { content: `<div class="mk${sel ? ' sel' : ''}"><span>P</span></div>`, anchor: new naver.maps.Point(sel ? 4 : 2, sel ? 40 : 32) }; }
+function highlight(){ for (const id in markers) { markers[id].setIcon(markerIcon(id === selId)); markers[id].setZIndex(id === selId ? 100 : 1); } }
+function addMarker(lot){
+  if (markers[lot.id] || !coords[lot.id]) return;
+  const m = new naver.maps.Marker({ position: new naver.maps.LatLng(...coords[lot.id]), map, title: lot.name, icon: markerIcon(lot.id === selId) });
+  naver.maps.Event.addListener(m, 'click', () => showCard(lot.id));
+  markers[lot.id] = m;
+}
+function geocodeOne(lot){
+  return new Promise(res => {
+    if (coords[lot.id]) { addMarker(lot); return res(true); }
+    if (!window.naver?.maps?.Service) return res(false);
+    naver.maps.Service.geocode({ query: lot.addr }, (status, r) => {
+      const a = status === naver.maps.Service.Status.OK && r.v2?.addresses?.[0];
+      if (a) { coords[lot.id] = [+a.y, +a.x]; store.set('wfp.coords.v1', coords); addMarker(lot); res(true); }
+      else res(false);
+    });
+  });
+}
+async function initMap(){
+  $('#nomap').classList.remove('on');
+  map = new naver.maps.Map('map', { center: new naver.maps.LatLng(37.5326, 126.99), zoom: 11, zoomControl: true, zoomControlOptions: { position: naver.maps.Position.TOP_RIGHT } });
+  naver.maps.Event.addListener(map, 'click', closeCard);
+  let fail = 0;
+  for (const lot of LOTS) { if (!(await geocodeOne(lot))) fail++; }
+  if (fail) toast(`${fail}곳은 주소로 위치를 찾지 못했어요`);
+  render(); highlight();
+  if (selId && coords[selId]) { map.setCenter(new naver.maps.LatLng(...coords[selId])); map.setZoom(15); }
+}
+
+/* ---- 이벤트 ---- */
+$('#chips').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  region = b.dataset.r; store.set('wfp.region', region); renderChips(); render();
+  if (map) {
+    const pts = filtered().map(l => coords[l.id]).filter(Boolean);
+    if (pts.length) {
+      const bounds = new naver.maps.LatLngBounds(new naver.maps.LatLng(...pts[0]), new naver.maps.LatLng(...pts[0]));
+      pts.forEach(p => bounds.extend(new naver.maps.LatLng(...p)));
+      map.fitBounds(bounds, { top: 40, right: 40, bottom: 40, left: 40 });
+    }
+  }
+});
+$('#q').addEventListener('input', e => { query = e.target.value; render(); });
+$('#list').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b) showCard(b.dataset.id); });
+$('#card').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const lot = LOTS.find(l => l.id === selId); if (!lot && b.dataset.act !== 'close') return;
+  ({
+    close: closeCard,
+    app: () => openApp(appUrl(lot), webUrl(lot)),
+    route: () => openApp(routeUrl(lot), webUrl(lot)),
+    share: () => share(lot),
+    copy: () => copy(shareUrl(lot))
+  })[b.dataset.act]?.();
+});
+const dlg = $('#dlg');
+function openDlg(){ $('#cid').value = clientId(); try { dlg.showModal(); } catch { dlg.setAttribute('open', ''); } }
+$('#gear').addEventListener('click', openDlg);
+$('#nmSet').addEventListener('click', openDlg);
+$('#dlgNo').addEventListener('click', () => dlg.close());
+$('#dlgClr').addEventListener('click', () => { $('#cid').value = ''; });
+$('#dlgf').addEventListener('submit', e => {
+  e.preventDefault();
+  store.set('wfp.clientId', $('#cid').value.trim());
+  dlg.close();
+  location.reload();
+});
+function fromHash(){
+  const m = location.hash.match(/^#lot-([a-z0-9-]+)$/);
+  if (m && LOTS.some(l => l.id === m[1])) showCard(m[1]);
+}
+window.addEventListener('hashchange', fromHash);
+
+renderChips(); render(); fromHash(); loadMap(); loadCongestion();
+}
+</script>
+</body>
+</html>
