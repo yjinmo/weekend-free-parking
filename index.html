@@ -8,11 +8,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#15171a,#eef0f2);--mut:light-dark(#5b6168,#a3a9b0);--line:light-dark(#e3e5e8,#2a2e33);--soft:light-dark(#f3f4f6,#1b1e22);--head:#15171a;--acc:#ffd23f;--nv:#03c75a;--warn:light-dark(#9a5b00,#ffbf5e)}
+:root{color-scheme:light;--bg:#ffffff;--ink:#15171a;--mut:#5b6168;--line:#e3e5e8;--soft:#f3f4f6;--head:#15171a;--acc:#ffd23f;--nv:#03c75a;--warn:#9a5b00}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#121417;--ink:#eef0f2;--mut:#a3a9b0;--line:#2a2e33;--soft:#1b1e22;--warn:#ffbf5e}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#121417;--ink:#eef0f2;--mut:#a3a9b0;--line:#2a2e33;--soft:#1b1e22;--warn:#ffbf5e}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:hidden;display:flex;flex-direction:column}
 a{color:inherit}
 button,input{font:inherit}
 button{cursor:pointer}
