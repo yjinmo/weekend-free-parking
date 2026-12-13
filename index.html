@@ -350,8 +350,21 @@ function showCard(id, pan = true){
   if (location.hash !== '#lot-' + id) history.replaceState(null, '', '#lot-' + id);
   document.querySelectorAll('#list li').forEach(li => li.classList.toggle('sel', li.querySelector('button')?.dataset.id === id));
   highlight();
-  if (map && pan && coords[id]) { map.panTo(new naver.maps.LatLng(coords[id][0], coords[id][1])); if (map.getZoom() < 15) map.setZoom(15); }
+  if (map && pan && coords[id]) focusLot(id);
   else if (map && pan) geocodeOne(lot).then(ok => ok && showCard(id));
+}
+function focusLot(id){
+  const ll = new naver.maps.LatLng(coords[id][0], coords[id][1]);
+  if (map.getZoom() < 15) map.setZoom(15, false);
+  map.setCenter(ll);
+  /* 상세 카드에 가리지 않도록 마커를 카드 위쪽 빈 곳으로 옮김 */
+  const card = $('#card'), wrap = $('#mapwrap');
+  if (card.classList.contains('on')) {
+    const free = wrap.clientHeight - card.offsetHeight - 16;
+    const wide = wrap.clientWidth > 760 && card.offsetWidth + 32 < wrap.clientWidth / 2;
+    if (wide) map.panBy(new naver.maps.Point(-(card.offsetWidth + 16) / 2, 0));
+    else if (free > 80) map.panBy(new naver.maps.Point(0, (wrap.clientHeight / 2) - free / 2));
+  }
 }
 function closeCard(){
   selId = null; $('#card').classList.remove('on');
@@ -409,7 +422,7 @@ async function initMap(){
   for (const lot of LOTS) { if (!(await geocodeOne(lot))) fail++; }
   if (fail) toast(`${fail}곳은 주소로 위치를 찾지 못했어요`);
   render(); highlight();
-  if (selId && coords[selId]) { map.setCenter(new naver.maps.LatLng(coords[selId][0], coords[selId][1])); map.setZoom(15); }
+  if (selId && coords[selId]) focusLot(selId);
 }
 
 /* ---- 이벤트 ---- */
