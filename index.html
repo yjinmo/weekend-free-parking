@@ -45,7 +45,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);min
 .tag.w{color:var(--warn)}
 .tag.rt{color:var(--mut)}
 #mapwrap{position:relative;min-height:0}
-#map{position:absolute;inset:0}
+#map{position:absolute !important;inset:0;width:100%;height:100%}
 #nomap{position:absolute;inset:0;display:none;place-items:center;padding:24px;background:var(--soft);text-align:center}
 #nomap.on{display:grid}
 #nomap div{max-width:440px}
