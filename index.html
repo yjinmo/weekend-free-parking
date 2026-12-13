@@ -227,12 +227,13 @@ if (wd === 0 || wd === 6) todayEl.classList.add('on');
 
 /* ---- 링크 만들기 ---- */
 const shareUrl = lot => location.href.split('#')[0] + '#lot-' + lot.id;
-const webUrl = lot => 'https://map.naver.com/p/search/' + encodeURIComponent(lot.addr);
+const searchQ = lot => (coords[lot.id] && coords[lot.id][2]) || lot.addr;
+const webUrl = lot => 'https://map.naver.com/p/search/' + encodeURIComponent(searchQ(lot));
 function appUrl(lot){
   const c = coords[lot.id], app = encodeURIComponent(CONFIG.APP_NAME);
   return c
     ? `nmap://place?lat=${c[0]}&lng=${c[1]}&name=${encodeURIComponent(lot.name)}&appname=${app}`
-    : `nmap://search?query=${encodeURIComponent(lot.addr)}&appname=${app}`;
+    : `nmap://search?query=${encodeURIComponent(searchQ(lot))}&appname=${app}`;
 }
 function routeUrl(lot){
   const c = coords[lot.id]; if (!c) return null;
@@ -349,7 +350,7 @@ function showCard(id, pan = true){
   if (location.hash !== '#lot-' + id) history.replaceState(null, '', '#lot-' + id);
   document.querySelectorAll('#list li').forEach(li => li.classList.toggle('sel', li.querySelector('button')?.dataset.id === id));
   highlight();
-  if (map && pan && coords[id]) { map.panTo(new naver.maps.LatLng(...coords[id])); if (map.getZoom() < 15) map.setZoom(15); }
+  if (map && pan && coords[id]) { map.panTo(new naver.maps.LatLng(coords[id][0], coords[id][1])); if (map.getZoom() < 15) map.setZoom(15); }
   else if (map && pan) geocodeOne(lot).then(ok => ok && showCard(id));
 }
 function closeCard(){
@@ -379,7 +380,7 @@ function markerIcon(sel){ return { content: `<div class="mk${sel ? ' sel' : ''}"
 function highlight(){ for (const id in markers) { markers[id].setIcon(markerIcon(id === selId)); markers[id].setZIndex(id === selId ? 100 : 1); } }
 function addMarker(lot){
   if (markers[lot.id] || !coords[lot.id]) return;
-  const m = new naver.maps.Marker({ position: new naver.maps.LatLng(...coords[lot.id]), map, title: lot.name, icon: markerIcon(lot.id === selId) });
+  const m = new naver.maps.Marker({ position: new naver.maps.LatLng(coords[lot.id][0], coords[lot.id][1]), map, title: lot.name, icon: markerIcon(lot.id === selId) });
   naver.maps.Event.addListener(m, 'click', () => showCard(lot.id));
   markers[lot.id] = m;
 }
@@ -387,11 +388,17 @@ function geocodeOne(lot){
   return new Promise(res => {
     if (coords[lot.id]) { addMarker(lot); return res(true); }
     if (!window.naver?.maps?.Service) return res(false);
-    naver.maps.Service.geocode({ query: lot.addr }, (status, r) => {
-      const a = status === naver.maps.Service.Status.OK && r.v2?.addresses?.[0];
-      if (a) { coords[lot.id] = [+a.y, +a.x]; store.set('wfp.coords.v1', coords); addMarker(lot); res(true); }
-      else res(false);
-    });
+    const qs = [lot.addr];
+    if (lot.jibun) qs.push(lot.addr.split(' ').slice(0, 2).join(' ') + ' ' + lot.jibun);
+    const next = i => {
+      if (i >= qs.length) return res(false);
+      naver.maps.Service.geocode({ query: qs[i] }, (status, r) => {
+        const a = status === naver.maps.Service.Status.OK && r.v2?.addresses?.[0];
+        if (a) { coords[lot.id] = [+a.y, +a.x, qs[i]]; store.set('wfp.coords.v1', coords); addMarker(lot); res(true); }
+        else next(i + 1);
+      });
+    };
+    next(0);
   });
 }
 async function initMap(){
@@ -402,7 +409,7 @@ async function initMap(){
   for (const lot of LOTS) { if (!(await geocodeOne(lot))) fail++; }
   if (fail) toast(`${fail}곳은 주소로 위치를 찾지 못했어요`);
   render(); highlight();
-  if (selId && coords[selId]) { map.setCenter(new naver.maps.LatLng(...coords[selId])); map.setZoom(15); }
+  if (selId && coords[selId]) { map.setCenter(new naver.maps.LatLng(coords[selId][0], coords[selId][1])); map.setZoom(15); }
 }
 
 /* ---- 이벤트 ---- */
@@ -410,7 +417,7 @@ $('#chips').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   region = b.dataset.r; store.set('wfp.region', region); renderChips(); render();
   if (map) {
-    const pts = filtered().map(l => coords[l.id]).filter(Boolean);
+    const pts = filtered().map(l => coords[l.id] && coords[l.id].slice(0, 2)).filter(Boolean);
     if (pts.length) {
       const bounds = new naver.maps.LatLngBounds(new naver.maps.LatLng(...pts[0]), new naver.maps.LatLng(...pts[0]));
       pts.forEach(p => bounds.extend(new naver.maps.LatLng(...p)));
