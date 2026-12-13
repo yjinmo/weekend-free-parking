@@ -67,6 +67,8 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);min
 .acts .nv{background:var(--nv);border-color:var(--nv);color:#fff}
 .acts .full{grid-column:1/-1}
 .acts+.cong{margin-top:12px}
+.acts .ai{width:22px;height:22px;flex:none}
+.acts .nv,.acts .tm{white-space:nowrap}
 .acts .tm{background:#0064ff;border-color:#0064ff;color:#fff}
 .small{font-size:13px;color:var(--mut);margin:10px 0 0}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#15171a;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
@@ -333,6 +335,8 @@ function routeUrl(lot){
   const c = coords[lot.id]; if (!c) return null;
   return `nmap://route/car?dlat=${c[0]}&dlng=${c[1]}&dname=${encodeURIComponent(lot.name)}&appname=${encodeURIComponent(CONFIG.APP_NAME)}`;
 }
+const ICON_NAVER = '<svg class="ai" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#fff"/><path d="M12 4.5c-3 0-5.4 2.3-5.4 5.2 0 3.7 5.4 9.8 5.4 9.8s5.4-6.1 5.4-9.8c0-2.9-2.4-5.2-5.4-5.2z" fill="#03c75a"/><circle cx="12" cy="9.8" r="2.1" fill="#fff"/></svg>';
+const ICON_TMAP = '<svg class="ai" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#fff"/><path d="M6 6.5h12v3.2h-4.4V18h-3.2V9.7H6z" fill="#0064ff"/></svg>';
 function tmapUrl(lot){
   const c = coords[lot.id]; if (!c) return null;
   const n = encodeURIComponent(lot.name);
@@ -461,13 +465,12 @@ function showCard(id, pan = true){
     </dl>
     ${congHtml(lot)}
     <div class="acts">
-      <button type="button" class="nv" data-act="app">네이버지도 앱</button>
-      <a href="${esc(webUrl(lot))}" target="_blank" rel="noopener">웹 지도에서 보기</a>
-      ${r ? `<button type="button" data-act="route">네이버지도 길찾기</button><button type="button" class="tm" data-act="tmap">티맵으로 길안내</button>` : ''}
+      <button type="button" class="nv${r ? "" : " full"}" data-act="route">${ICON_NAVER}네이버 길찾기</button>
+      ${r ? `<button type="button" class="tm" data-act="tmap">${ICON_TMAP}티맵 길안내</button>` : ''}
       <button type="button" data-act="share">공유하기</button>
       <button type="button" data-act="copy">링크 복사</button>
     </div>
-    <p class="small">네이버지도 앱이 없으면 웹 지도로, 티맵이 없으면 앱 설치 페이지로 이동해요.</p>`;
+    <p class="small">네이버지도 앱이 없으면 네이버 지도 웹으로, 티맵이 없으면 앱 설치 페이지로 이동해요.</p>`;
   $('#card').classList.add('on');
   if (location.hash !== '#lot-' + id) history.replaceState(null, '', '#lot-' + id);
   afterShow(id, lot, pan);
@@ -491,9 +494,8 @@ function showEvent(e, pan){
     <h2>${esc(e.name)}</h2>
     <p class="meta" style="margin:4px 0 0">${esc(e.addr)}</p>
     <div class="acts" style="margin-top:12px">
-      <button type="button" class="nv" data-act="app">네이버지도 앱</button>
-      <a href="${esc(webUrl(e))}" target="_blank" rel="noopener">웹 지도에서 보기</a>
-      ${r ? `<button type="button" data-act="route">네이버지도 길찾기</button><button type="button" class="tm" data-act="tmap">티맵으로 길안내</button>` : ''}
+      <button type="button" class="nv${r ? "" : " full"}" data-act="route">${ICON_NAVER}네이버 길찾기</button>
+      ${r ? `<button type="button" class="tm" data-act="tmap">${ICON_TMAP}티맵 길안내</button>` : ''}
       <button type="button" data-act="share">공유하기</button>
       <button type="button" data-act="copy">링크 복사</button>
     </div>
@@ -618,7 +620,7 @@ $('#card').addEventListener('click', e => {
   ({
     close: closeCard,
     app: () => openApp(appUrl(lot), webUrl(lot)),
-    route: () => openApp(routeUrl(lot), webUrl(lot)),
+    route: () => openApp(routeUrl(lot) || appUrl(lot), webUrl(lot)),
     tmap: () => {
       if (!isMobile) { toast('티맵은 휴대폰에서 열 수 있어요'); return; }
       openApp(tmapUrl(lot), isAndroid ? 'https://play.google.com/store/apps/details?id=com.skt.tmap.ku' : 'https://apps.apple.com/kr/app/id431589174', 'com.skt.tmap.ku');
