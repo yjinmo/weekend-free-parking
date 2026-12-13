@@ -84,6 +84,7 @@ dialog .row .pri{background:var(--head);color:#fff;border-color:var(--head)}
 .mk span{pointer-events:none}
 .evk{background:#c8102e;color:#fff;font:600 12px/1 "IBM Plex Sans KR",sans-serif;padding:6px 9px;border-radius:14px 14px 14px 3px;white-space:nowrap;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);user-select:none;-webkit-user-select:none;cursor:pointer}
 .evk.sel{background:var(--acc);color:#15171a;font-size:14px}
+.tag.on{background:#c8102e;color:#fff;border-color:#c8102e}
 .tag.ev{color:#c8102e;border-color:#c8102e33}
 :root[data-theme=dark] .tag.ev{color:#ff6b7f}
 .evt{display:inline-flex;align-items:center;gap:4px;margin-left:6px;white-space:nowrap;cursor:pointer}
@@ -260,15 +261,18 @@ const EVENTS = [
  { id:'ev-lotte-jamsil', name:'잠실 롯데타운 크리스마스 마켓', short:'잠실 크리스마스 마켓', q:'롯데월드타워 월드파크', addr:'서울특별시 송파구 올림픽로 300 (롯데월드타워 월드파크 잔디광장)', ll:[37.5125701,127.1025624], src:'https://infoup.kr/guide/seoul-christmas-market-schedule-2026', unofficial:true,
    progs:[['잠실 롯데타운 크리스마스 마켓','2026-11-19','2027-01-03','11:30~22:00 (입장 마감 21:30) · 예약제, 일반 예약권 무료']]},
  { id:'ev-thehyundai', name:'더현대 서울 · H빌리지', short:'더현대 H빌리지', q:'더현대 서울', addr:'서울특별시 영등포구 여의대로 108 (더현대 서울 5층 사운즈 포레스트)', ll:[37.5266691,126.9271941], src:'https://www.ppss.kr/news/articleView.html?idxno=322687', unofficial:true,
-   progs:[['더현대 서울 크리스마스 빌리지','2026-11-10','2026-12-31','10:30~19:30 (12.18 휴무) · 무료, 사전예약제']]}
+   progs:[['더현대 서울 크리스마스 빌리지','2026-11-10','2026-12-31','10:30~19:30 (12.18 휴무) · 무료, 사전예약제',['2026-12-18']]]}
 ].map(e => ({ ...e, kind:'ev' }));
 const pad = n => String(n).padStart(2, '0');
 const nowD = new Date(), TODAY = `${nowD.getFullYear()}-${pad(nowD.getMonth() + 1)}-${pad(nowD.getDate())}`;
 const liveProgs = e => e.progs.filter(p => p[2] >= TODAY);
-const ACTIVE_EVENTS = EVENTS.filter(e => liveProgs(e).length);
+const todayProgs = e => e.progs.filter(p => p[1] <= TODAY && TODAY <= p[2] && !(p[4] || []).includes(TODAY));
+let todayOnly = store.get('wfp.todayOnly') === true;
+const shownProgs = e => todayOnly ? todayProgs(e) : liveProgs(e);
+const activeEvents = () => EVENTS.filter(e => shownProgs(e).length);
 const md = s => `${+s.slice(5, 7)}.${+s.slice(8, 10)}`;
 const range = p => p[1] === p[2] ? md(p[1]) : `${md(p[1])}~${md(p[2])}`;
-const evHours = e => { const ps = liveProgs(e); const a = ps.map(p => p[1]).sort()[0], b = ps.map(p => p[2]).sort().pop(); return a === b ? md(a) : `${md(a)}~${md(b)}`; };
+const evHours = e => { const ps = shownProgs(e); const a = ps.map(p => p[1]).sort()[0], b = ps.map(p => p[2]).sort().pop(); return a === b ? md(a) : `${md(a)}~${md(b)}`; };
 const EV = '연말 행사';
 const REGIONS = ['전체',EV,'서울','한강공원','부산','울산','인천','대전','대구','광주'];
 const $ = s => document.querySelector(s);
@@ -367,7 +371,7 @@ async function loadCongestion(){
 /* ---- 목록 ---- */
 function filtered(){
   const q = query.trim().toLowerCase();
-  if (region === EV) return ACTIVE_EVENTS.filter(e => !q || [e.name, e.addr, ...e.progs.map(p => p[0])].join(' ').toLowerCase().includes(q));
+  if (region === EV) return activeEvents().filter(e => !q || [e.name, e.addr, ...e.progs.map(p => p[0])].join(' ').toLowerCase().includes(q));
   return LOTS.filter(l => {
     if (region === '한강공원' && l.district !== '한강공원') return false;
     if (region !== '전체' && region !== '한강공원' && l.region !== region) return false;
@@ -377,22 +381,22 @@ function filtered(){
 }
 function renderChips(){
   $('#chips').innerHTML = REGIONS.map(r => {
-    const n = r === EV ? ACTIVE_EVENTS.length : r === '전체' ? LOTS.length : r === '한강공원' ? LOTS.filter(l => l.district === r).length : LOTS.filter(l => l.region === r).length;
+    const n = r === EV ? activeEvents().length : r === '전체' ? LOTS.length : r === '한강공원' ? LOTS.filter(l => l.district === r).length : LOTS.filter(l => l.region === r).length;
     return `<button type="button" data-r="${esc(r)}" aria-pressed="${r === region}">${esc(r)} ${n}</button>`;
   }).join('');
 }
 function render(){
   const rows = filtered();
   $('#count').innerHTML = region === EV
-    ? `서울 연말 행사 ${rows.length}곳 · 행사를 누르면 가까운 무료주차장도 보여요 <label class="evt"><input type="checkbox" id="showEv" ${showEv ? 'checked' : ''}> 지도에 행사 표시</label>`
-    : `${rows.length}곳 · 현대카드 공식 목록 기준 <label class="evt"><input type="checkbox" id="showEv" ${showEv ? 'checked' : ''}> 지도에 행사 표시</label>`;
+    ? `서울 연말 행사 ${rows.length}곳${todayOnly ? ' (오늘 진행)' : ''} · 행사를 누르면 가까운 무료주차장도 보여요 <label class="evt"><input type="checkbox" id="showEv" ${showEv ? 'checked' : ''}> 지도에 행사 표시</label> <label class="evt"><input type="checkbox" id="todayOnly" ${todayOnly ? 'checked' : ''}> 오늘 진행하는 행사만</label>`
+    : `${rows.length}곳 · 현대카드 공식 목록 기준 <label class="evt"><input type="checkbox" id="showEv" ${showEv ? 'checked' : ''}> 지도에 행사 표시</label> <label class="evt"><input type="checkbox" id="todayOnly" ${todayOnly ? 'checked' : ''}> 오늘 진행하는 행사만</label>`;
   if (region === EV) {
     $('#list').innerHTML = rows.map(e => `
     <li class="${e.id === selId ? 'sel' : ''}"><button type="button" data-id="${esc(e.id)}">
       <div class="nm">${esc(e.name)}</div>
       <div class="meta">${esc(evHours(e))} · ${esc(e.addr)}</div>
-      <div class="tags">${liveProgs(e).map(p => `<span class="tag ev">${esc(p[0])}</span>`).join('')}${e.unofficial ? '<span class="tag rt">비공식 정리 기준</span>' : ''}</div>
-    </button></li>`).join('') || '<li class="meta" style="padding:14px">검색 결과가 없어요.</li>';
+      <div class="tags">${todayProgs(e).length ? '<span class="tag on">오늘 진행</span>' : ''}${shownProgs(e).map(p => `<span class="tag ev">${esc(p[0])}</span>`).join('')}${e.unofficial ? '<span class="tag rt">비공식 정리 기준</span>' : ''}</div>
+    </button></li>`).join('') || (todayOnly ? '<li class="meta" style="padding:14px">오늘 진행하는 행사가 없어요.</li>' : '<li class="meta" style="padding:14px">검색 결과가 없어요.</li>');
     syncMarkers(); return;
   }
   $('#list').innerHTML = rows.map(l => `
@@ -407,7 +411,8 @@ function syncMarkers(rows){
   const evVis = showEv && ['전체', EV, '서울'].includes(region);
   for (const id in markers) {
     const isEv = id.startsWith('ev-');
-    markers[id].setVisible(isEv ? evVis || id === selId : region === EV ? true : rows.some(r => r.id === id));
+    const evOk = isEv && shownProgs(EVENTS.find(x => x.id === id)).length > 0;
+    markers[id].setVisible(isEv ? (evVis && evOk) || id === selId : region === EV ? true : rows.some(r => r.id === id));
   }
 }
 
@@ -458,7 +463,8 @@ function showEvent(e, pan){
     <button class="x" type="button" data-act="close" aria-label="닫기">×</button>
     <h2>${esc(e.name)}</h2>
     <p class="meta" style="margin:4px 0 0">${esc(e.addr)}</p>
-    <ul class="progs">${liveProgs(e).map(p => `<li><b>${esc(p[0])}</b><span>${esc(range(p))}${p[3] ? ' · ' + esc(p[3]) : ''}${p[1] > TODAY ? ' · <em>예정</em>' : ''}</span></li>`).join('')}</ul>
+    ${todayOnly && !todayProgs(e).length ? '<p class="small">오늘은 이곳에서 진행하는 프로그램이 없어요.</p>' : ''}
+    <ul class="progs">${shownProgs(e).map(p => `<li><b>${esc(p[0])}</b><span>${esc(range(p))}${p[3] ? ' · ' + esc(p[3]) : ''}${p[1] > TODAY ? ' · <em>예정</em>' : ''}</span></li>`).join('')}</ul>
     <div class="cong"><b>가까운 주말 무료주차장</b>${near.length ? near.map(([l, km]) => `<button type="button" class="near" data-go="${esc(l.id)}">${esc(l.name)} <span>직선 ${km < 1 ? Math.round(km * 1000) + 'm' : km.toFixed(1) + 'km'} · ${esc(l.hours)}</span></button>`).join('') : (LOTS.some(l => coords[l.id]) ? '<span>5km 안에 제휴 주차장이 없어요.</span>' : '<span>지도가 열리면 주차장 위치를 계산해 보여 드려요.</span>')}</div>
     <div class="acts">
       <button type="button" class="nv" data-act="app">네이버지도 앱에서 열기</button>
@@ -542,7 +548,7 @@ async function initMap(){
   map = new naver.maps.Map('map', { center: new naver.maps.LatLng(37.5326, 126.99), zoom: 11, zoomControl: true, zoomControlOptions: { position: naver.maps.Position.TOP_RIGHT } });
   naver.maps.Event.addListener(map, 'click', closeCard);
   let fail = 0;
-  for (const e of ACTIVE_EVENTS) addMarker(e);
+  for (const e of EVENTS) if (liveProgs(e).length) addMarker(e);
   for (const lot of LOTS) { if (!(await geocodeOne(lot))) fail++; }
   if (fail) toast(`${fail}곳은 주소로 위치를 찾지 못했어요`);
   render(); highlight();
@@ -565,7 +571,9 @@ $('#chips').addEventListener('click', e => {
 });
 $('#q').addEventListener('input', e => { query = e.target.value; render(); });
 $('#list').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b) showCard(b.dataset.id); });
-$('#count').addEventListener('change', e => { if (e.target.id === 'showEv') { showEv = e.target.checked; store.set('wfp.showEv', showEv); syncMarkers(region === EV ? [] : filtered()); } });
+$('#count').addEventListener('change', e => {
+  if (e.target.id === 'todayOnly') { todayOnly = e.target.checked; store.set('wfp.todayOnly', todayOnly); renderChips(); render(); if (selId && selId.startsWith('ev-')) showCard(selId, false); return; }
+  if (e.target.id === 'showEv') { showEv = e.target.checked; store.set('wfp.showEv', showEv); syncMarkers(region === EV ? [] : filtered()); } });
 $('#card').addEventListener('click', e => {
   const g = e.target.closest('[data-go]'); if (g) { showCard(g.dataset.go); return; }
   const b = e.target.closest('[data-act]'); if (!b) return;
