@@ -100,30 +100,47 @@ dialog .row .pri{background:var(--head);color:#fff;border-color:var(--head)}
 .near span{font-weight:400;color:var(--mut);font-size:13px}
 .near:focus-visible{outline:3px solid var(--acc)}
 .mk.sel{background:var(--acc);color:#15171a;width:38px;height:38px;font-size:17px}
+#menu,#scrim,.dhead{display:none}
 @media(max-width:760px){
- main{grid-template-columns:minmax(0,1fr);grid-template-rows:46vh minmax(0,1fr)}
- #mapwrap{order:-1}
- #side{border-right:0;border-top:1px solid var(--line)}
- #card{left:8px;right:8px;bottom:8px;max-width:none}
- header h1{font-size:19px}
- header .today{margin-left:0}
+ header{padding:8px 10px;gap:8px;flex-wrap:nowrap}
+ header .mark{display:none}
+ header h1{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ header>div:not(.mark){min-width:0;flex:1}
+ header .gear .long{display:none}
+ header p{display:none}
+ header .today{margin-left:0;flex:none;font-size:12px;padding:4px 8px;white-space:nowrap}
+ header .today .long{display:none}
+ header .gear{min-height:36px;padding:0 10px;font-size:13px;flex:none}
+ #menu{display:grid;place-items:center;width:40px;height:40px;flex:none;border:0;border-radius:8px;background:#2a2e33;color:#fff;padding:0}
+ #menu svg{width:22px;height:22px}
+ main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+ #side{position:fixed;top:0;bottom:0;left:0;z-index:40;width:min(88vw,380px);background:var(--bg);border-right:1px solid var(--line);box-shadow:4px 0 24px rgba(0,0,0,.3);transform:translateX(-105%);transition:transform .25s ease;visibility:hidden}
+ body.drawer #side{transform:none;visibility:visible}
+ #scrim{position:fixed;inset:0;z-index:35;background:rgba(0,0,0,.4)}
+ body.drawer #scrim{display:block}
+ .dhead{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line);font-weight:700}
+ .dhead button{width:40px;height:40px;border:0;border-radius:8px;background:var(--soft);color:var(--ink);font-size:20px}
+ #card{left:8px;right:8px;bottom:8px;max-width:none;max-height:60%}
 }
+@media(max-width:760px) and (prefers-reduced-motion:reduce){#side{transition:none}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style>
 </head>
 <body>
 <header>
+  <button id="menu" type="button" aria-label="주차장·행사 목록 열기" aria-controls="side" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
   <div class="mark" aria-hidden="true">P</div>
   <div>
     <h1>주말 무료주차 지도</h1>
     <p>현대카드 주말·공휴일 무료주차 제휴 주차장 (비공식 지도)</p>
   </div>
   <span class="today" id="today"></span>
-  <button class="gear" id="gear" type="button">지도 설정</button>
+  <button class="gear" id="gear" type="button"><span class="long">지도 </span>설정</button>
 </header>
 
 <main>
   <section id="side" aria-label="주차장 목록">
+    <div class="dhead"><span>주차장·행사 목록</span><button type="button" id="dclose" aria-label="목록 닫기">×</button></div>
     <div class="tools">
       <input id="q" type="search" placeholder="주차장 이름, 동네, 주소 검색" aria-label="검색">
       <div class="chips" id="chips" role="group" aria-label="지역"></div>
@@ -169,6 +186,7 @@ dialog .row .pri{background:var(--head);color:#fff;border-color:var(--head)}
   </form>
 </dialog>
 
+<div id="scrim"></div>
 <div id="toast" role="status"></div>
 
 <script>
@@ -296,7 +314,7 @@ let showEv = store.get('wfp.showEv') !== false;
 /* ---- 오늘 표시 ---- */
 const d = new Date(), wd = d.getDay();
 const todayEl = $('#today');
-todayEl.textContent = (wd === 0 || wd === 6) ? '오늘은 주말, 무료주차 가능일' : `오늘은 평일 · 주말·공휴일에만 적용`;
+todayEl.innerHTML = (wd === 0 || wd === 6) ? '<span class="long">오늘은 주말, </span>무료주차 가능<span class="long">일</span>' : '<span class="long">오늘은 </span>평일<span class="long"> · 주말·공휴일에만 적용</span>';
 if (wd === 0 || wd === 6) todayEl.classList.add('on');
 
 /* ---- 링크 만들기 ---- */
@@ -572,7 +590,17 @@ $('#chips').addEventListener('click', e => {
   }
 });
 $('#q').addEventListener('input', e => { query = e.target.value; render(); });
-$('#list').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b) showCard(b.dataset.id); });
+const mobile = () => matchMedia('(max-width:760px)').matches;
+function drawer(open){
+  document.body.classList.toggle('drawer', open);
+  $('#menu').setAttribute('aria-expanded', open);
+  if (open) setTimeout(() => $('#dclose').focus(), 50);
+}
+$('#menu').addEventListener('click', () => drawer(!document.body.classList.contains('drawer')));
+$('#dclose').addEventListener('click', () => { drawer(false); $('#menu').focus(); });
+$('#scrim').addEventListener('click', () => drawer(false));
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('drawer')) { drawer(false); $('#menu').focus(); } });
+$('#list').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b) { if (mobile()) drawer(false); showCard(b.dataset.id); } });
 $('#count').addEventListener('change', e => {
   if (e.target.id === 'todayOnly') { todayOnly = e.target.checked; store.set('wfp.todayOnly', todayOnly); renderChips(); render(); if (selId && selId.startsWith('ev-')) showCard(selId, false); return; }
   if (e.target.id === 'showEv') { showEv = e.target.checked; store.set('wfp.showEv', showEv); syncMarkers(region === EV ? [] : filtered()); } });
