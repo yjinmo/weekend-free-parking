@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>주말 무료주차 지도</title>
-<meta name="claude:search" content="현대카드 주말 무료주차 제휴 주차장 39곳을 지역별로 찾아보는 지도 웹앱입니다. 네이버 지도 위에 위치를 표시하고, 주차장별 운영시간·주소·전화와 유의사항을 보여 줍니다. 각 주차장 링크 공유와 네이버지도 앱에서 열기를 지원합니다.">
+<meta name="claude:search" content="현대카드 주말 무료주차 제휴 주차장 39곳과 서울 연말·크리스마스 행사를 함께 보여 주는 지도 웹앱입니다. 네이버 지도 위에 위치를 표시하고, 주차장별 운영시간·주소·전화와 유의사항을 보여 줍니다. 각 주차장 링크 공유와 네이버지도 앱에서 열기를 지원합니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -82,6 +82,20 @@ dialog .row .pri{background:var(--head);color:#fff;border-color:var(--head)}
 #map,#map *{caret-color:transparent}
 .mk,.mk *{user-select:none;-webkit-user-select:none;cursor:pointer;pointer-events:auto}
 .mk span{pointer-events:none}
+.evk{background:#c8102e;color:#fff;font:600 12px/1 "IBM Plex Sans KR",sans-serif;padding:6px 9px;border-radius:14px 14px 14px 3px;white-space:nowrap;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);user-select:none;-webkit-user-select:none;cursor:pointer}
+.evk.sel{background:var(--acc);color:#15171a;font-size:14px}
+.tag.ev{color:#c8102e;border-color:#c8102e33}
+:root[data-theme=dark] .tag.ev{color:#ff6b7f}
+.evt{display:inline-flex;align-items:center;gap:4px;margin-left:6px;white-space:nowrap;cursor:pointer}
+.evt input{width:16px;height:16px;margin:0}
+.progs{list-style:none;padding:0;margin:12px 0;display:grid;gap:8px}
+.progs li{display:grid;font-size:14px;border-left:3px solid #c8102e;padding-left:10px}
+.progs span{color:var(--mut)}
+.progs em{font-style:normal;color:#c8102e;font-weight:600}
+.near{all:unset;box-sizing:border-box;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 8px;width:100%;padding:8px 0;border-top:1px solid var(--line);cursor:pointer;font-weight:600}
+.near:first-of-type{border-top:0;margin-top:4px}
+.near span{font-weight:400;color:var(--mut);font-size:13px}
+.near:focus-visible{outline:3px solid var(--acc)}
 .mk.sel{background:var(--acc);color:#15171a;width:38px;height:38px;font-size:17px}
 @media(max-width:760px){
  main{grid-template-columns:minmax(0,1fr);grid-template-rows:46vh minmax(0,1fr)}
@@ -208,7 +222,55 @@ const LOTS = [
  ['geuma-dream-square','울산','울주군','금아드림스퀘어','1~24시','울산광역시 울주군 삼남읍 도호길 31','신화리 1603-4','1522-0741',[]]
 ].map(([id,region,district,name,hours,addr,jibun,tel,tags])=>({id,region,district,name,hours,addr,jibun,tel,tags}));
 
-const REGIONS = ['전체','서울','한강공원','부산','울산','인천','대전','대구','광주'];
+/* 서울 연말·크리스마스 행사 (확인일 2026-12-13)
+ * 출처: 서울시 '2026 서울윈터페스티벌' 안내 https://news.seoul.go.kr/culture/archives/535603
+ *       펀서울 '2026 광화문마켓' https://festival.seoul.go.kr/festival/main/festivalView.do?festacode=984
+ *       잠실·더현대는 언론·정리 글 기준(주최 측 공식 안내 확인 필요)
+ * 좌표: 네이버 Geocoding 결과 */
+const SRC_SEOUL = 'https://news.seoul.go.kr/culture/archives/535603';
+const EVENTS = [
+ { id:'ev-gwanghwamun', name:'광화문광장 · 광화문 마켓', short:'광화문 마켓', q:'광화문광장', addr:'서울특별시 종로구 세종대로 172 (광화문광장·세종로공원 일대)', ll:[37.5716229,126.9767879], src:SRC_SEOUL,
+   progs:[
+    ['광화문 마켓 「시간이 멈춘 산타마을」','2026-12-11','2027-01-10','일~목 17:30~22:00, 금·토 17:30~22:30 · 무료'],
+    ['서울라이트 광화문','2026-12-11','2027-01-10','일~목 17:30~21:30, 금·토 17:30~22:00'],
+    ['서로잇다 온기마켓','2026-12-11','2027-01-10',''],
+    ['서울조각페스티벌 조각 전시','2026-12-01','2027-01-25',''],
+    ['K-댄스 퍼포먼스 경연 결선','2026-12-25','2026-12-25','14:00~15:30'],
+    ['전통놀이 시민 건강 챌린지','2027-01-02','2027-01-10','평일 14:30~16:00, 주말 10:30~12:00 · 사전신청'],
+    ['새해 복(福)놀이','2027-01-02','2027-01-02','14:00'],
+    ['한복 Runway','2027-01-03','2027-01-03','14:00 · 사전신청']]},
+ { id:'ev-cheonggye', name:'청계천 · 서울빛초롱축제', short:'빛초롱축제', q:'청계광장', addr:'청계천 일대 (청계광장 분수대~삼일교)', ll:[37.569082,126.9775976], src:SRC_SEOUL,
+   progs:[['서울빛초롱축제','2026-12-11','2027-01-31','매일 18:00~23:00']]},
+ { id:'ev-seoul-plaza', name:'서울광장 · 스케이트장', short:'서울광장 스케이트장', q:'서울광장', addr:'서울특별시 중구 세종대로 110 (서울광장·서울시청)', ll:[37.5666103,126.9783882], src:SRC_SEOUL,
+   progs:[
+    ['서울광장 스케이트장','2026-12-18','2027-02-09','일~목 10:00~21:30, 금·토 10:00~00:30 (12.24·12.31 다음날 01:00) · 1,000원'],
+    ['서울시청 하늘전망대·서울갤러리 연장 운영','2026-12-11','2027-02-09','하늘전망대 12.24·12.31 24시까지']]},
+ { id:'ev-bosingak', name:'보신각 · 제야의 종 타종', short:'제야의 종', q:'보신각', addr:'서울특별시 종로구 종로 54 (보신각 일대)', ll:[37.5698071,126.9836938], src:SRC_SEOUL,
+   progs:[['제야의 종 타종행사','2026-12-31','2027-01-01','12.31 23:15 ~ 1.1 00:25']]},
+ { id:'ev-ddp', name:'DDP · 서울라이트 DDP', short:'서울라이트 DDP', q:'동대문디자인플라자', addr:'서울특별시 중구 을지로 281 (동대문디자인플라자)', ll:[37.5675465,127.0099323], src:SRC_SEOUL,
+   progs:[
+    ['서울라이트 DDP','2026-12-11','2027-01-31','18:00~22:00 (금·토, 12.24~25 23:00까지)'],
+    ['K-댄스 퍼포먼스 경연 본선 2차 (어울림광장)','2026-12-19','2026-12-19','14:00~15:20'],
+    ['겨울잠자기대회 (아트홀 1관)','2026-12-20','2026-12-20','18:00~20:00 · 사전신청 마감'],
+    ['서울콘(SeoulCon)','2026-12-29','2027-01-01','']]},
+ { id:'ev-ttukseom', name:'뚝섬한강공원 · 로맨틱 한강 크리스마스마켓', short:'한강 크리스마스마켓', q:'뚝섬한강공원 자벌레', addr:'뚝섬한강공원 자벌레 및 청담대교 하부', ll:[37.5298032,127.0679017], src:SRC_SEOUL,
+   progs:[
+    ['로맨틱 한강 크리스마스마켓','2026-12-24','2026-12-27','24일 18:00 점등, 25~27일 13:00~21:00 (14시로 안내된 곳도 있어 확인 필요)'],
+    ['한강 나이트 사우나 (청담대교 하부)','2026-12-24','2026-12-31','16:00~22:00, 하루 6회 · 사전신청']]},
+ { id:'ev-lotte-jamsil', name:'잠실 롯데타운 크리스마스 마켓', short:'잠실 크리스마스 마켓', q:'롯데월드타워 월드파크', addr:'서울특별시 송파구 올림픽로 300 (롯데월드타워 월드파크 잔디광장)', ll:[37.5125701,127.1025624], src:'https://infoup.kr/guide/seoul-christmas-market-schedule-2026', unofficial:true,
+   progs:[['잠실 롯데타운 크리스마스 마켓','2026-11-19','2027-01-03','11:30~22:00 (입장 마감 21:30) · 예약제, 일반 예약권 무료']]},
+ { id:'ev-thehyundai', name:'더현대 서울 · H빌리지', short:'더현대 H빌리지', q:'더현대 서울', addr:'서울특별시 영등포구 여의대로 108 (더현대 서울 5층 사운즈 포레스트)', ll:[37.5266691,126.9271941], src:'https://www.ppss.kr/news/articleView.html?idxno=322687', unofficial:true,
+   progs:[['더현대 서울 크리스마스 빌리지','2026-11-10','2026-12-31','10:30~19:30 (12.18 휴무) · 무료, 사전예약제']]}
+].map(e => ({ ...e, kind:'ev' }));
+const pad = n => String(n).padStart(2, '0');
+const nowD = new Date(), TODAY = `${nowD.getFullYear()}-${pad(nowD.getMonth() + 1)}-${pad(nowD.getDate())}`;
+const liveProgs = e => e.progs.filter(p => p[2] >= TODAY);
+const ACTIVE_EVENTS = EVENTS.filter(e => liveProgs(e).length);
+const md = s => `${+s.slice(5, 7)}.${+s.slice(8, 10)}`;
+const range = p => p[1] === p[2] ? md(p[1]) : `${md(p[1])}~${md(p[2])}`;
+const evHours = e => { const ps = liveProgs(e); const a = ps.map(p => p[1]).sort()[0], b = ps.map(p => p[2]).sort().pop(); return a === b ? md(a) : `${md(a)}~${md(b)}`; };
+const EV = '연말 행사';
+const REGIONS = ['전체',EV,'서울','한강공원','부산','울산','인천','대전','대구','광주'];
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = {
@@ -221,6 +283,9 @@ let query = '';
 let selId = null;
 let map = null, markers = {}, coords = store.get('wfp.coords.v1') || {};
 let congestion = null;
+for (const e of EVENTS) coords[e.id] = [...e.ll, e.q];
+const findItem = id => LOTS.find(l => l.id === id) || EVENTS.find(e => e.id === id);
+let showEv = store.get('wfp.showEv') !== false;
 
 /* ---- 오늘 표시 ---- */
 const d = new Date(), wd = d.getDay();
@@ -229,8 +294,8 @@ todayEl.textContent = (wd === 0 || wd === 6) ? '오늘은 주말, 무료주차 �
 if (wd === 0 || wd === 6) todayEl.classList.add('on');
 
 /* ---- 링크 만들기 ---- */
-const shareUrl = lot => location.href.split('#')[0] + '#lot-' + lot.id;
-const searchQ = lot => (coords[lot.id] && coords[lot.id][2]) || lot.addr;
+const shareUrl = lot => location.href.split('#')[0] + '#' + (lot.kind === 'ev' ? '' : 'lot-') + lot.id;
+const searchQ = lot => lot.q || (coords[lot.id] && coords[lot.id][2]) || lot.addr;
 const webUrl = lot => 'https://map.naver.com/p/search/' + encodeURIComponent(searchQ(lot));
 function appUrl(lot){
   const c = coords[lot.id], app = encodeURIComponent(CONFIG.APP_NAME);
@@ -270,7 +335,9 @@ async function copy(text){
   }
 }
 async function share(lot){
-  const data = { title: `${lot.name} · 주말 무료주차`, text: `${lot.name} (${lot.hours})\n${lot.addr}\n네이버지도: ${webUrl(lot)}`, url: shareUrl(lot) };
+  const data = lot.kind === 'ev'
+    ? { title: `${lot.name} · 연말 행사`, text: `${lot.name} (${evHours(lot)})\n${lot.addr}\n네이버지도: ${webUrl(lot)}`, url: shareUrl(lot) }
+    : { title: `${lot.name} · 주말 무료주차`, text: `${lot.name} (${lot.hours})\n${lot.addr}\n네이버지도: ${webUrl(lot)}`, url: shareUrl(lot) };
   if (navigator.share) {
     try { await navigator.share(data); return; } catch (e) { if (e && e.name === 'AbortError') return; }
   }
@@ -300,6 +367,7 @@ async function loadCongestion(){
 /* ---- 목록 ---- */
 function filtered(){
   const q = query.trim().toLowerCase();
+  if (region === EV) return ACTIVE_EVENTS.filter(e => !q || [e.name, e.addr, ...e.progs.map(p => p[0])].join(' ').toLowerCase().includes(q));
   return LOTS.filter(l => {
     if (region === '한강공원' && l.district !== '한강공원') return false;
     if (region !== '전체' && region !== '한강공원' && l.region !== region) return false;
@@ -309,26 +377,45 @@ function filtered(){
 }
 function renderChips(){
   $('#chips').innerHTML = REGIONS.map(r => {
-    const n = r === '전체' ? LOTS.length : r === '한강공원' ? LOTS.filter(l => l.district === r).length : LOTS.filter(l => l.region === r).length;
+    const n = r === EV ? ACTIVE_EVENTS.length : r === '전체' ? LOTS.length : r === '한강공원' ? LOTS.filter(l => l.district === r).length : LOTS.filter(l => l.region === r).length;
     return `<button type="button" data-r="${esc(r)}" aria-pressed="${r === region}">${esc(r)} ${n}</button>`;
   }).join('');
 }
 function render(){
   const rows = filtered();
-  $('#count').textContent = `${rows.length}곳 · 현대카드 공식 목록 기준`;
+  $('#count').innerHTML = region === EV
+    ? `서울 연말 행사 ${rows.length}곳 · 행사를 누르면 가까운 무료주차장도 보여요 <label class="evt"><input type="checkbox" id="showEv" ${showEv ? 'checked' : ''}> 지도에 행사 표시</label>`
+    : `${rows.length}곳 · 현대카드 공식 목록 기준 <label class="evt"><input type="checkbox" id="showEv" ${showEv ? 'checked' : ''}> 지도에 행사 표시</label>`;
+  if (region === EV) {
+    $('#list').innerHTML = rows.map(e => `
+    <li class="${e.id === selId ? 'sel' : ''}"><button type="button" data-id="${esc(e.id)}">
+      <div class="nm">${esc(e.name)}</div>
+      <div class="meta">${esc(evHours(e))} · ${esc(e.addr)}</div>
+      <div class="tags">${liveProgs(e).map(p => `<span class="tag ev">${esc(p[0])}</span>`).join('')}${e.unofficial ? '<span class="tag rt">비공식 정리 기준</span>' : ''}</div>
+    </button></li>`).join('') || '<li class="meta" style="padding:14px">검색 결과가 없어요.</li>';
+    syncMarkers(); return;
+  }
   $('#list').innerHTML = rows.map(l => `
     <li class="${l.id === selId ? 'sel' : ''}"><button type="button" data-id="${esc(l.id)}">
       <div class="nm">${esc(l.name)}</div>
       <div class="meta">${esc(l.region)} ${esc(l.district === '한강공원' ? '' : l.district)} · ${esc(l.hours)} · ${esc(l.addr.replace(/^\S+\s/, ''))}</div>
       <div class="tags">${l.tags.map(t => `<span class="tag w">${esc(t)}</span>`).join('')}<span class="tag rt">${congestion && congestion[l.id] ? '실시간 있음' : '혼잡도 정보 없음'}</span></div>
     </button></li>`).join('') || '<li class="meta" style="padding:14px">검색 결과가 없어요.</li>';
-  for (const id in markers) markers[id].setVisible(rows.some(r => r.id === id));
+  syncMarkers(rows);
+}
+function syncMarkers(rows){
+  const evVis = showEv && ['전체', EV, '서울'].includes(region);
+  for (const id in markers) {
+    const isEv = id.startsWith('ev-');
+    markers[id].setVisible(isEv ? evVis || id === selId : region === EV ? true : rows.some(r => r.id === id));
+  }
 }
 
 /* ---- 상세 카드 ---- */
 function showCard(id, pan = true){
-  const lot = LOTS.find(l => l.id === id); if (!lot) return;
+  const lot = findItem(id); if (!lot) return;
   selId = id;
+  if (lot.kind === 'ev') return showEvent(lot, pan);
   const r = routeUrl(lot);
   $('#card').innerHTML = `
     <button class="x" type="button" data-act="close" aria-label="닫기">×</button>
@@ -351,10 +438,39 @@ function showCard(id, pan = true){
     <p class="small">앱이 없으면 네이버 지도 웹으로 이동해요.</p>`;
   $('#card').classList.add('on');
   if (location.hash !== '#lot-' + id) history.replaceState(null, '', '#lot-' + id);
+  afterShow(id, lot, pan);
+}
+function afterShow(id, lot, pan){
   document.querySelectorAll('#list li').forEach(li => li.classList.toggle('sel', li.querySelector('button')?.dataset.id === id));
   highlight();
   if (map && pan && coords[id]) focusLot(id);
   else if (map && pan) geocodeOne(lot).then(ok => ok && showCard(id));
+}
+function dist(a, b){
+  const R = 6371, t = x => x * Math.PI / 180, dLa = t(b[0] - a[0]), dLo = t(b[1] - a[1]);
+  const h = Math.sin(dLa / 2) ** 2 + Math.cos(t(a[0])) * Math.cos(t(b[0])) * Math.sin(dLo / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+function showEvent(e, pan){
+  const near = LOTS.filter(l => coords[l.id]).map(l => [l, dist(e.ll, coords[l.id])]).filter(x => x[1] <= 5).sort((a, b) => a[1] - b[1]).slice(0, 3);
+  const r = routeUrl(e);
+  $('#card').innerHTML = `
+    <button class="x" type="button" data-act="close" aria-label="닫기">×</button>
+    <h2>${esc(e.name)}</h2>
+    <p class="meta" style="margin:4px 0 0">${esc(e.addr)}</p>
+    <ul class="progs">${liveProgs(e).map(p => `<li><b>${esc(p[0])}</b><span>${esc(range(p))}${p[3] ? ' · ' + esc(p[3]) : ''}${p[1] > TODAY ? ' · <em>예정</em>' : ''}</span></li>`).join('')}</ul>
+    <div class="cong"><b>가까운 주말 무료주차장</b>${near.length ? near.map(([l, km]) => `<button type="button" class="near" data-go="${esc(l.id)}">${esc(l.name)} <span>직선 ${km < 1 ? Math.round(km * 1000) + 'm' : km.toFixed(1) + 'km'} · ${esc(l.hours)}</span></button>`).join('') : (LOTS.some(l => coords[l.id]) ? '<span>5km 안에 제휴 주차장이 없어요.</span>' : '<span>지도가 열리면 주차장 위치를 계산해 보여 드려요.</span>')}</div>
+    <div class="acts">
+      <button type="button" class="nv" data-act="app">네이버지도 앱에서 열기</button>
+      <a href="${esc(webUrl(e))}" target="_blank" rel="noopener">웹 지도에서 보기</a>
+      ${r ? `<button type="button" class="full" data-act="route">네이버지도로 길찾기</button>` : ''}
+      <button type="button" data-act="share">공유하기</button>
+      <button type="button" data-act="copy">링크 복사</button>
+    </div>
+    <p class="small">출처: <a href="${esc(e.src)}" target="_blank" rel="noopener">${e.unofficial ? '언론·정리 글 (주최 측 공식 안내 확인 필요)' : '서울시 2026 서울윈터페스티벌 안내'}</a>. 일정은 바뀔 수 있어요.</p>`;
+  $('#card').classList.add('on');
+  if (location.hash !== '#' + e.id) history.replaceState(null, '', '#' + e.id);
+  afterShow(e.id, e, pan);
 }
 function focusLot(id){
   const ll = new naver.maps.LatLng(coords[id][0], coords[id][1]);
@@ -392,11 +508,15 @@ function loadMap(){
   document.head.appendChild(s);
   setTimeout(() => { if (!map && !$('#nomap').classList.contains('on')) noMap('네이버 지도를 불러오지 못했어요', '네트워크나 보안 설정 때문에 지도 스크립트가 실행되지 않았어요. 직접 호스팅한 주소에서 열어 주세요.'); }, 10000);
 }
-function markerIcon(sel){ return { content: `<div class="mk${sel ? ' sel' : ''}"><span>P</span></div>`, anchor: new naver.maps.Point(sel ? 4 : 2, sel ? 40 : 32) }; }
-function highlight(){ for (const id in markers) { markers[id].setIcon(markerIcon(id === selId)); markers[id].setZIndex(id === selId ? 100 : 1); } }
+function markerIcon(sel, id){
+  const e = id && id.startsWith('ev-') && EVENTS.find(x => x.id === id);
+  if (e) return { content: `<div class="evk${sel ? ' sel' : ''}">${esc(e.short)}</div>`, anchor: new naver.maps.Point(14, 34) };
+  return { content: `<div class="mk${sel ? ' sel' : ''}"><span>P</span></div>`, anchor: new naver.maps.Point(sel ? 4 : 2, sel ? 40 : 32) };
+}
+function highlight(){ for (const id in markers) { markers[id].setIcon(markerIcon(id === selId, id)); markers[id].setZIndex(id === selId ? 100 : id.startsWith('ev-') ? 50 : 1); } syncMarkers(region === EV ? [] : filtered()); }
 function addMarker(lot){
   if (markers[lot.id] || !coords[lot.id]) return;
-  const m = new naver.maps.Marker({ position: new naver.maps.LatLng(coords[lot.id][0], coords[lot.id][1]), map, title: lot.name, icon: markerIcon(lot.id === selId) });
+  const m = new naver.maps.Marker({ position: new naver.maps.LatLng(coords[lot.id][0], coords[lot.id][1]), map, title: lot.name, icon: markerIcon(lot.id === selId, lot.id) });
   naver.maps.Event.addListener(m, 'click', () => showCard(lot.id));
   markers[lot.id] = m;
 }
@@ -422,9 +542,11 @@ async function initMap(){
   map = new naver.maps.Map('map', { center: new naver.maps.LatLng(37.5326, 126.99), zoom: 11, zoomControl: true, zoomControlOptions: { position: naver.maps.Position.TOP_RIGHT } });
   naver.maps.Event.addListener(map, 'click', closeCard);
   let fail = 0;
+  for (const e of ACTIVE_EVENTS) addMarker(e);
   for (const lot of LOTS) { if (!(await geocodeOne(lot))) fail++; }
   if (fail) toast(`${fail}곳은 주소로 위치를 찾지 못했어요`);
   render(); highlight();
+  if (selId && selId.startsWith('ev-')) showCard(selId, false);
   if (selId && coords[selId]) focusLot(selId);
 }
 
@@ -443,9 +565,11 @@ $('#chips').addEventListener('click', e => {
 });
 $('#q').addEventListener('input', e => { query = e.target.value; render(); });
 $('#list').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b) showCard(b.dataset.id); });
+$('#count').addEventListener('change', e => { if (e.target.id === 'showEv') { showEv = e.target.checked; store.set('wfp.showEv', showEv); syncMarkers(region === EV ? [] : filtered()); } });
 $('#card').addEventListener('click', e => {
+  const g = e.target.closest('[data-go]'); if (g) { showCard(g.dataset.go); return; }
   const b = e.target.closest('[data-act]'); if (!b) return;
-  const lot = LOTS.find(l => l.id === selId); if (!lot && b.dataset.act !== 'close') return;
+  const lot = findItem(selId); if (!lot && b.dataset.act !== 'close') return;
   ({
     close: closeCard,
     app: () => openApp(appUrl(lot), webUrl(lot)),
@@ -467,8 +591,11 @@ $('#dlgf').addEventListener('submit', e => {
   location.reload();
 });
 function fromHash(){
-  const m = location.hash.match(/^#lot-([a-z0-9-]+)$/);
-  if (m && LOTS.some(l => l.id === m[1])) showCard(m[1]);
+  const m = location.hash.match(/^#(?:lot-)?([a-z0-9-]+)$/);
+  if (m && findItem(m[1])) {
+    if (m[1].startsWith('ev-') && region !== EV && !showEv) { showEv = true; }
+    showCard(m[1]);
+  }
 }
 window.addEventListener('hashchange', fromHash);
 
